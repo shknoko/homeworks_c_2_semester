@@ -1,0 +1,29 @@
+name: Build and lint
+
+on:
+  - push
+  - pull_request
+
+jobs:
+  build-and-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install clang-format-18
+        run: sudo apt update && sudo apt install -y clang-format-18 cmake clang-tidy-18
+      - name: Check format
+        run: |
+          find . -path ./build -prune -o -type f -name '*.[c|h]' -print | xargs clang-format-18 --style=file --dry-run -Werror
+      - name: Configure
+        run: |
+          cmake . -B build
+      - name: Build
+        run: |
+          cmake --build build
+      - name: Lint
+        run: |
+          run-clang-tidy-18 -p=build
+      - name: Run tests
+        run: |
+          cd build
+          ctest --output-on-failure
